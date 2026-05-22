@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AETHER Board - Smart Classroom Whiteboard Hub</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts for premium design -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Serif+TC:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Orbitron"', 'sans-serif'],
+            zh: ['"Noto Serif TC"', '"Noto Sans CJK TC"', 'serif'],
+            handwriting: ['"Playfair Display"', 'serif']
+          },
+          colors: {
+            brand: {
+              50: '#f0f4ff',
+              100: '#d9e2ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              cyan: '#06b6d4',
+              neon: '#10b981',
+              pink: '#ec4899',
+              gold: '#f59e0b',
+              purple: '#8b5cf6'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Glassmorphism Classes */
+    .glass-panel {
+      background: rgba(13, 20, 38, 0.75);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+    .glass-input:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 10px rgba(79, 70, 229, 0.3);
+      outline: none;
+    }
+
+    /* Glows & Neon Accents */
+    .neon-border-indigo {
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+    }
+    .neon-border-cyan {
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+    }
+    .neon-text-cyan {
+      text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+    }
+    .neon-text-green {
+      text-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+    }
+
+    /* Floating Widget Anim & Sizing */
+    .floating-widget {
+      position: absolute;
+      z-index: 50;
+      transition: box-shadow 0.2s ease, transform 0.1s ease;
+    }
+    .floating-widget:active {
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 15px rgba(99, 102, 241, 0.3);
+    }
+
+    /* Board Backgrounds */
+    .bg-grid-dark {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-color: #070b19;
+    }
+    .bg-grid-light {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+      background-color: #f8fafc;
+    }
+    .bg-greenboard {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-color: #0d382c;
+    }
+
+    /* Canvas overlay templates */
+    .template-overlay {
+      pointer-events: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+    }
+
+    /* Spin Wheel Animation */
+    @keyframes spinWheel {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(1440deg); }
+    }
+    .spinning {
+      animation: spinWheel 4s cubic-bezier(0.1, 0.8, 0.1, 1) forwards;
+    }
+
+    /* Laser fade effect */
+    .laser-pointer {
+      pointer-events: none;
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(239, 68, 68, 1) 0%, rgba(239, 68, 68, 0.4) 60%, rgba(239, 68, 68, 0) 100%);
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      box-shadow: 0 0 10px #ef4444, 0 0 20px #ef4444;
+    }
+
+    /* No selection */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* App State Layouts */
+    .panel-transition {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-[#070b19] text-white h-screen overflow-hidden font-sans no-select flex flex-col relative">
+
+  <!-- TOP DECK: AETHER OPERATING CONTROL BAR -->
+  <header class="h-14 glass-panel border-b border-slate-800/80 px-4 flex items-center justify-between z-40 shrink-0 relative">
+    <div class="flex items-center gap-3">
+      <!-- Logo Indicator -->
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-500 to-brand-cyan flex items-center justify-center font-display font-black text-white text-lg tracking-wider shadow-lg shadow-indigo-500/20">
+        A
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-wider uppercase font-display bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent flex items-center gap-2">
+          AETHER OS <span class="text-[10px] py-0.5 px-1.5 bg-brand-cyan/20 border border-brand-cyan/40 text-brand-cyan rounded">V3.5 SmartHub</span>
+        </h1>
+        <p class="text-[10px] text-slate-400 font-medium">Taiwan Interactive Classroom Core</p>
+      </div>
+    </div>
+
+    <!-- Active Class Status Banner -->
+    <div class="hidden lg:flex items-center gap-4 px-4 py-1.5 rounded-full bg-slate-900/50 border border-slate-800/50 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="text-slate-300 font-semibold" id="classRosterHeader">Active Class: Grade 5 - Team Alpha</span>
+      </div>
+      <div class="h-4 w-px bg-slate-800"></div>
+      <div class="flex items-center gap-1 text-slate-400">
+        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+        <span id="activeStudentsCount">12 Active Students</span>
+      </div>
+    </div>
+
+    <!-- Right Header Systems Control -->
+    <div class="flex items-center gap-3">
+      <!-- Quick Dashboard Status Widget -->
+      <div class="flex items-center gap-2 glass-card px-3 py-1 rounded-lg border border-slate-800 text-xs">
+        <i data-lucide="wifi" class="w-4 h-4 text-emerald-400"></i>
+        <span class="text-slate-300 font-mono text-[11px]" id="topWidgetTime">22:04:12</span>
+      </div>
+
+      <!-- Quick Actions -->
+      <button onclick="toggleFullscreen()" class="p-2 rounded-lg hover:bg-slate-800/60 transition-all text-slate-300 hover:text-white" title="Toggle Fullscreen">
+        <i data-lucide="expand" class="w-5 h-5"></i>
+      </button>
+
+      <button onclick="clearFullWorkspace()" class="p-2 rounded-lg bg-red-950/40 hover:bg-red-900/50 border border-red-900/30 text-red-400 hover:text-red-300 transition-all text-xs flex items-center gap-1" title="Clear Canvas Elements">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Clear All
+      </button>
+
+      <button onclick="exportCanvas()" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-brand-500 to-brand-cyan hover:from-brand-600 hover:to-indigo-500 font-semibold text-xs text-white shadow-lg shadow-indigo-600/10 transition-all flex items-center gap-1.5">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
+      </button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE BODY CONTAINER -->
+  <div class="flex-1 flex relative overflow-hidden">
+    
+    <!-- LEFT EXPANDABLE DOCK PANEL (Classroom Management Suite) -->
+    <aside id="leftSidebar" class="w-72 glass-panel border-r border-slate-800/80 flex flex-col shrink-0 z-20 panel-transition">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <span class="font-bold text-xs uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="users-round" class="w-4 h-4 text-brand-cyan"></i> Student Dashboard
+        </span>
+        <button onclick="toggleSidebar()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-all">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Group & Classroom Manager -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Team/Group Selector -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <label class="text-xs font-semibold text-slate-300">Quick Team Roster</label>
+            <span class="text-[10px] bg-indigo-950 text-indigo-400 border border-indigo-900 px-1.5 py-0.5 rounded" id="teamLabel">Interactive Roster</span>
+          </div>
+          
+          <!-- Roster list with Scores -->
+          <div class="space-y-2 max-h-[220px] overflow-y-auto pr-1" id="rosterList">
+            <!-- Dynamic items inserted by JS -->
+          </div>
+
+          <div class="mt-3 flex gap-1">
+            <button onclick="openRosterConfigModal()" class="flex-1 py-1.5 px-2 bg-slate-900/80 border border-slate-800 hover:bg-slate-800 text-slate-300 text-[11px] rounded font-semibold transition-all flex items-center justify-center gap-1">
+              <i data-lucide="user-plus" class="w-3 h-3"></i> Setup Students
+            </button>
+            <button onclick="shuffleTeams()" class="py-1.5 px-2.5 bg-slate-900/80 border border-slate-800 hover:bg-slate-800 text-slate-300 text-[11px] rounded font-semibold transition-all" title="Shuffle Rosters">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-slate-800" />
+
+        <!-- Scoreboard Component -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-300 uppercase tracking-wide">Class Team Scores</label>
+            <button onclick="resetScores()" class="text-[10px] text-red-400 hover:underline">Reset</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="glass-card p-2 rounded-lg border border-red-500/10 flex flex-col items-center">
+              <span class="text-[10px] text-red-400 font-bold tracking-wider">TEAM ALPHA</span>
+              <span class="text-xl font-display font-black text-white mt-1" id="scoreAlpha">0</span>
+              <div class="flex gap-1 mt-1.5">
+                <button onclick="changeScore('Alpha', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-red-950 text-slate-300 hover:text-red-400 flex items-center justify-center text-xs font-bold transition-all">-</button>
+                <button onclick="changeScore('Alpha', 1)" class="w-6 h-6 rounded bg-brand-500 hover:bg-brand-600 text-white flex items-center justify-center text-xs font-bold transition-all">+</button>
+              </div>
+            </div>
+            <div class="glass-card p-2 rounded-lg border border-cyan-500/10 flex flex-col items-center">
+              <span class="text-[10px] text-cyan-400 font-bold tracking-wider">TEAM BETA</span>
+              <span class="text-xl font-display font-black text-white mt-1" id="scoreBeta">0</span>
+              <div class="flex gap-1 mt-1.5">
+                <button onclick="changeScore('Beta', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-cyan-950 text-slate-300 hover:text-cyan-400 flex items-center justify-center text-xs font-bold transition-all">-</button>
+                <button onclick="changeScore('Beta', 1)" class="w-6 h-6 rounded bg-brand-cyan hover:bg-cyan-500 text-slate-900 flex items-center justify-center text-xs font-bold transition-all">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-slate-800" />
+
+        <!-- Interactive Randomizer Controls -->
+        <div>
+          <span class="text-xs font-bold text-slate-300 block mb-2 uppercase">Class Randomizers</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="openWidget('widget-spinwheel')" class="p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="disc" class="w-5 h-5 text-brand-pink"></i>
+              <span class="text-[10px] font-bold">Spin Wheel</span>
+            </button>
+            <button onclick="openWidget('widget-dice')" class="p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="dices" class="w-5 h-5 text-brand-gold"></i>
+              <span class="text-[10px] font-bold">Dice Roll</span>
+            </button>
+            <button onclick="pickRandomStudent()" class="p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="user-check" class="w-5 h-5 text-brand-cyan"></i>
+              <span class="text-[10px] font-bold">Pick Pupil</span>
+            </button>
+            <button onclick="openWidget('widget-calculator')" class="p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="calculator" class="w-5 h-5 text-brand-purple"></i>
+              <span class="text-[10px] font-bold">Calculator</span>
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-slate-800" />
+
+        <!-- Smart Classroom Features Panel -->
+        <div>
+          <span class="text-xs font-bold text-slate-300 block mb-2 uppercase">System Utilities</span>
+          <div class="space-y-1.5 text-xs text-slate-400">
+            <button onclick="openWidget('widget-translator')" class="w-full p-2 rounded bg-slate-900/50 hover:bg-slate-800 flex items-center justify-between text-left transition-all border border-slate-800/40">
+              <span class="flex items-center gap-2 text-slate-300"><i data-lucide="languages" class="w-4 h-4 text-indigo-400"></i> Smart AI Translator</span>
+              <span class="text-[10px] font-mono text-indigo-400 font-bold">LIVE</span>
+            </button>
+            <button onclick="openWidget('widget-video')" class="w-full p-2 rounded bg-slate-900/50 hover:bg-slate-800 flex items-center justify-between text-left transition-all border border-slate-800/40">
+              <span class="flex items-center gap-2 text-slate-300"><i data-lucide="video" class="w-4 h-4 text-emerald-400"></i> Video Streaming Box</span>
+              <span class="text-[10px] text-slate-500">YouTube</span>
+            </button>
+            <button onclick="openWidget('widget-timer')" class="w-full p-2 rounded bg-slate-900/50 hover:bg-slate-800 flex items-center justify-between text-left transition-all border border-slate-800/40">
+              <span class="flex items-center gap-2 text-slate-300"><i data-lucide="clock" class="w-4 h-4 text-amber-400"></i> Timer / Analog Clock</span>
+              <span class="text-[10px] text-slate-500">Pomodoro</span>
+            </button>
+            <button onclick="openWidget('widget-keyboard')" class="w-full p-2 rounded bg-slate-900/50 hover:bg-slate-800 flex items-center justify-between text-left transition-all border border-slate-800/40">
+              <span class="flex items-center gap-2 text-slate-300"><i data-lucide="keyboard" class="w-4 h-4 text-pink-400"></i> Floating Virtual Keys</span>
+              <span class="text-[10px] text-slate-500">Multi-lang</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- User Session Control Bar -->
+      <div class="p-3 bg-slate-950/90 border-t border-slate-800/60 text-xs flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-[10px]">
+            T
+          </div>
+          <div>
+            <p class="font-bold text-slate-200">Teacher Account</p>
+            <p class="text-[10px] text-emerald-400">Cloud Connected</p>
+          </div>
+        </div>
+        <button onclick="toggleDarkLightBoard()" class="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white" title="Change board Theme">
+          <i data-lucide="palette" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- COLLAPSED SIDEBAR BUTTON -->
+    <button id="sidebarExpandBtn" class="hidden absolute top-4 left-4 z-30 p-2.5 rounded-lg glass-panel text-slate-300 hover:text-white transition-all shadow-lg border border-slate-800" onclick="toggleSidebar()">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+
+    <!-- MAIN CENTRAL WHITEBOARD CANVAS -->
+    <main class="flex-1 relative bg-grid-dark transition-all duration-300 select-none overflow-hidden" id="workspaceContainer">
+      <!-- High-Performance HTML5 Canvas Rendering Core -->
+      <canvas id="whiteboardCanvas" class="absolute top-0 left-0 w-full h-full block cursor-crosshair z-10"></canvas>
+
+      <!-- Laser Pointer Overlay Dot -->
+      <div id="laserPointerIndicator" class="laser-pointer hidden"></div>
+
+      <!-- Writing Guides Dotted Lines Overlay Container -->
+      <div id="writingGuideOverlay" class="template-overlay"></div>
+
+      <!-- Welcome Banner Hint / System Bootup Display -->
+      <div id="welcomeMessage" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none z-0 transition-all duration-500 opacity-60">
+        <div class="flex justify-center mb-4 text-brand-cyan">
+          <i data-lucide="shapes" class="w-16 h-16 animate-pulse"></i>
+        </div>
+        <h2 class="text-3xl font-display font-black text-slate-100 tracking-wider">AETHER CANVAS INFINITE</h2>
+        <p class="text-sm text-slate-400 mt-2 max-w-sm mx-auto">Select a drawing tool from the dynamic deck or create student groups to start interactive smart learning.</p>
+        <span class="text-xs bg-slate-900 border border-slate-800 text-indigo-400 px-3 py-1 rounded-full mt-4 inline-block font-mono">Touchscreen & Stylus Optimised</span>
+      </div>
+
+      <!-- FLOATING INTERACTIVE WIDGETS DECK -->
+      <!-- All elements are highly styled, modular, draggable, responsive components. -->
+
+      <!-- 1. AI REAL-TIME TRANSLATOR WIDGET -->
+      <div id="widget-translator" class="floating-widget glass-panel rounded-2xl w-96 p-4 border border-indigo-500/20 shadow-2xl hidden" style="top: 80px; left: 320px;">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 mb-3 cursor-move drag-handle">
+          <div class="flex items-center gap-2">
+            <i data-lucide="languages" class="w-5 h-5 text-indigo-400"></i>
+            <span class="font-bold text-xs tracking-wider uppercase text-slate-200">AI Translator (En-Zh)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="translateCanvasSelection()" class="px-2 py-0.5 rounded bg-brand-500 text-[10px] text-white hover:bg-brand-600 transition-all" title="OCR Text selection translation">OCR Translation</button>
+            <button onclick="closeWidget('widget-translator')" class="p-1 rounded hover:bg-red-950/40 text-slate-400 hover:text-red-400 transition-all">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        
+        <div class="space-y-3">
+          <div>
+            <label class="text-[10px] text-slate-400 uppercase font-semibold block mb-1">English Source Input</label>
+            <textarea id="translateInput" class="w-full h-16 p-2 rounded-lg text-xs glass-input resize-none" placeholder="Enter text here or speak to translate..."></textarea>
+          </div>
+          
+          <div class="flex gap-2">
+            <button onclick="performAITranslation()" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition-all flex items-center justify-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-300"></i> Translate Text
+            </button>
+            <button onclick="startVoiceRecognition()" id="micBtn" class="px-3 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition-all" title="Start voice speech conversion">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="border-t border-slate-800 pt-2">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[10px] text-emerald-400 uppercase font-semibold">Traditional Chinese / Zhuyin Output</label>
+              <div class="flex gap-1">
+                <button onclick="speakTranslationOutput()" class="p-1 text-slate-400 hover:text-white" title="Read Aloud"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
+                <button onclick="insertTranslationToCanvas()" class="p-1 text-indigo-400 hover:text-indigo-300" title="Insert onto canvas"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div id="translateOutput" class="min-h-[50px] p-2 rounded-lg text-xs bg-slate-950/60 border border-slate-800 text-slate-200 select-all font-zh">
+              Traditional Chinese translations with Zhuyin (Bopomofo) notation displays here.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. STREAMING CLASSROOM VIDEO BOX WIDGET -->
+      <div id="widget-video" class="floating-widget glass-panel rounded-2xl w-96 p-4 border border-emerald-500/20 shadow-2xl hidden" style="top: 150px; left: 450px;">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 mb-3 cursor-move drag-handle">
+          <div class="flex items-center gap-2">
+            <i data-lucide="video" class="w-5 h-5 text-emerald-400"></i>
+            <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Interactive Video Streamer</span>
+          </div>
+          <button onclick="closeWidget('widget-video')" class="p-1 rounded hover:bg-red-950/40 text-slate-400 hover:text-red-400 transition-all">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex gap-2">
+            <input id="videoUrlInput" type="text" class="flex-1 px-3 py-1.5 rounded-lg text-xs glass-input" placeholder="YouTube URL or custom MP4 Link...">
+            <button onclick="loadStreamedVideo()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition-all">Load</button>
+          </div>
+
+          <div id="videoDisplayArea" class="aspect-video w-full rounded-lg overflow-hidden bg-black/60 flex flex-col items-center justify-center border border-slate-800 text-center p-4">
+            <i data-lucide="clapperboard" class="w-10 h-10 text-slate-600 mb-2"></i>
+            <p class="text-[11px] text-slate-500">Insert link & tap load. Direct local files and streaming media supported.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. SPIN WHEEL & COIN FLIP DECISION SYSTEM -->
+      <div id="widget-spinwheel" class="floating-widget glass-panel rounded-2xl w-80 p-4 border border-pink-500/20 shadow-2xl hidden" style="top: 250px; left: 350px;">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 mb-3 cursor-move drag-handle">
+          <div class="flex items-center gap-2">
+            <i data-lucide="disc" class="w-5 h-5 text-brand-pink"></i>
+            <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Decision Wheel</span>
+          </div>
+          <button onclick="closeWidget('widget-spinwheel')" class="p-1 rounded hover:bg-red-950/40 text-slate-400 hover:text-red-400 transition-all">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div class="relative w-48 h-48 my-2 border-4 border-slate-700/60 rounded-full overflow-hidden flex items-center justify-center">
+            <!-- Indicator Pin -->
+            <div class="absolute top-0 w-4 h-4 bg-red-500 rotate-45 transform origin-top -mt-1 z-10"></div>
+            <!-- Canvas Spin Circle -->
+            <canvas id="wheelCanvas" width="180" height="180" class="rounded-full"></canvas>
+          </div>
+
+          <div class="mt-4 flex gap-2 w-full">
+            <button onclick="spinWheel()" class="flex-1 py-2 rounded-lg bg-pink-600 hover:bg-pink-500 font-bold text-xs text-white transition-all">
+              SPIN WHEEL!
+            </button>
+            <button onclick="flipCoin()" class="px-4 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-800 transition-all">
+              COIN FLIP
+            </button>
+          </div>
+
+          <div class="w-full mt-3 text-center p-2 rounded-lg bg-slate-950/60 border border-slate-800">
+            <span class="text-[10px] text-slate-400 uppercase block">Selected Student / Option</span>
+            <span id="wheelResult" class="text-sm font-black text-pink-400">TICK THE WHEEL!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. SCIENTIFIC DICE & CLASSROOM NUMBERS DICE WIDGET (Single Die Optimized) -->
+      <div id="widget-dice" class="floating-widget glass-panel rounded-2xl w-80 p-4 border border-brand-gold/20 shadow-2xl hidden" style="top: 280px; left: 420px;">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 mb-3 cursor-move drag-handle">
+          <div class="flex items-center gap-2">
+            <i data-lucide="dices" class="w-5 h-5 text-brand-gold"></i>
+            <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Interactive Dice Shaker</span>
+          </div>
+          <button onclick="closeWidget('widget-dice')" class="p-1 rounded hover:bg-red-950/40 text-slate-400 hover:text-red-400 transition-all">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <!-- 3D style CSS die representation (1 Die Only) -->
+          <div class="flex items-center justify-center gap-4 my-4">
+            <div id="classroomDice1" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-yellow-500 to-amber-400 text-slate-900 flex items-center justify-center text-3xl font-black shadow-lg border border-amber-300 transition-all duration-300">
+              6
+            </div>
+          </div>
+
+          <div class="w-full mt-2 flex gap-1.5">
+            <button onclick="rollInteractiveDices()" class="flex-1 py-2 bg-gradient-to-r from-amber-500 to-brand-gold hover:from-amber-600 hover:to-yellow-500 text-xs font-bold text-slate-900 rounded-lg transition-all shadow-lg">
+              SHAKE & ROLL
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. STOPWATCH & ANALOG CLOCK SUITE -->
+      <div id="widget-timer" class="floating-widget glass-panel rounded-2xl w-80 p-4 border border-amber-500/20 shadow-2xl hidden" style="top: 100px; left: 600px;">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 mb-3 cursor-move drag-handle">
+          <div class="flex items-center gap-2">
+            <i data-lucide="clock" class="w-5 h-5 text-amber-400"></i>
+            <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Timekeeping Suite</span>
+          </div>
+          <button onclick="closeWidget('widget-timer')" class="p-1 rounded hover:bg-red-950/40 text-slate-400 hover:text-red-400 transition-all">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center space-y-4">
+          <!-- Digital Display and Analog Clock Box -->
+          <div class="flex justify-between w-full items-center gap-4">
+            <div class="text-left">
+              <span class="text-[10px] text-slate-400 block uppercase">Digital Master</span>
+              <span id="digitalClockDisplay" class="text-lg font-display font-bold text-amber-400">12:34:56</span>
+            </div>
+            <div class="relative w-16 h-16 border-2 border-slate-700 rounded-full flex items-center justify-center bg-slate-950/40">
+              <!-- Analog Clock Hands simulation -->
+              <div id="analogHourHand" class="absolute w-1 h-5 bg-white transform origin-bottom" style="bottom: 50%; transform: rotate(45deg);"></div>
+              <div id="analogMinuteHand" class="absolute w-0.5 h-6 bg-slate-300 transform origin-bottom" style="bottom: 50%; transform: rotate(180deg);"></div>
+              <div class="w-1.5 h-1.5 rounded-full bg-amber-400 absolute"></div>
+            </div>
+          </div>
+
+          <hr class="border-slate-800 w-full" />
+
+          <!-- Countdown Timer Tools -->
+          <div class="w-full text-center">
+            <div class="text-3xl font-display font-black text-white" id="countdownTimerLabel">05:00</div>
+            
+            <div class="flex gap-1 justify-center my-2">
+              <button onclick="adjustCountdownTime(60)" class="px-2 py-1 text-[10px] bg-slate-900 hover:bg-slate-800 rounded border border-slate-800">+1 Min</button>
+              <button onclick="adjustCountdownTime(-60)" class="px-2 py-1 text-[10px] bg-slate-900 hover:bg-slate-800 rounded border border-slate-800">-1 Min</button>
+              <button onclick="resetCountdown()" class="px-2 py-1 text-[10px] bg-slate-900 hover:bg-slate-800 rounded border border-slate-800">Reset</button>
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="toggleCountdownTimer()" id="timerStartBtn" class="flex-1 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold rounded-lg transition-all">
+                START TIMER
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. HIGH-PRECISION FLOATING CALCULATOR -->
+      <div id="widget-calculator" class="floating-widget glass-panel rounded-2xl w-72 p-4 border border-brand-purple/20 shadow-2xl hidden" style="top: 180px; left: 520px;">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2 mb-3 cursor-move drag-handle">
+          <div class="flex items-center gap-2">
+            <i data-lucide="calculator" class="w-5 h-5 text-brand-purple"></i>
+            <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Classroom Math Calc</span>
+          </div>
+          <button onclick="closeWidget('widget-calculator')" class="p-1 rounded hover:bg-red-950/40 text-slate-400 hover:text-red-400 transition-all">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <!-- LCD Display Panel -->
+          <div class="w-full bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-right">
+            <div id="calcHistory" class="text-[10px] text-slate-500 min-h-[14px]"></div>
+            <div id="calcDisplay" class="text-xl font-display font-bold text-brand-purple select-all">0</div>
+          </div>
+
+          <!-- Buttons Layout -->
+          <div class="grid grid-cols-4 gap-1.5 text-xs font-semibold">
+            <button onclick="calcClear()" class="p-2 rounded-lg bg-red-950/45 hover:bg-red-900 text-red-400 transition-all">C</button>
+            <button onclick="calcPress('(')" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 transition-all">(</button>
+            <button onclick="calcPress(')')" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 transition-all">)</button>
+            <button onclick="calcPress('/')" class="p-2 rounded-lg bg-indigo-950/50 hover:bg-indigo-900 text-indigo-400 transition-all">/</button>
+
+            <button onclick="calcPress('7')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">7</button>
+            <button onclick="calcPress('8')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">8</button>
+            <button onclick="calcPress('9')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">9</button>
+            <button onclick="calcPress('*')" class="p-2 rounded-lg bg-indigo-950/50 hover:bg-indigo-900 text-indigo-400 transition-all">*</button>
+
+            <button onclick="calcPress('4')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">4</button>
+            <button onclick="calcPress('5')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">5</button>
+            <button onclick="calcPress('6')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">6</button>
+            <button onclick="calcPress('-')" class="p-2 rounded-lg bg-indigo-950/50 hover:bg-indigo-900 text-indigo-400 transition-all">-</button>
+
+            <button onclick="calcPress('1')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">1</button>
+            <button onclick="calcPress('2')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">2</button>
+            <button onclick="calcPress('3')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">3</button>
+            <button onclick="calcPress('+')" class="p-2 rounded-lg bg-indigo-950/50 hover:bg-indigo-900 text-indigo-400 transition-all">+</button>
+
+            <button onclick="calcPress('0')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 col-span-2 transition-all">0</button>
+            <button onclick="calcPress('.')" class="p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-200 transition-all">.</button>
+            <button onclick="calcSolve()" class="p-2 rounded-lg bg-brand-purple hover:bg-purple-500 text-white font-bold transition-all">=</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. FLOATING SCREEN KEYBOARD WIDGET -->
+      <div id="widget-keyboard" class="floating-widget glass-panel rounded-2xl w-[480px] p-3 border border-pink-500/20 shadow-2xl hidden" style="bottom: 20px; right: 20px;">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-1.5 mb-2 cursor-move drag-handle">
+          <div class="flex items-center gap-2">
+            <i data-lucide="keyboard" class="w-4.5 h-4.5 text-pink-400"></i>
+            <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Aether Soft Keyboard</span>
+          </div>
+          <button onclick="closeWidget('widget-keyboard')" class="p-1 rounded hover:bg-red-950/40 text-slate-400 hover:text-red-400 transition-all">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <!-- Row 1 -->
+          <div class="flex gap-1">
+            <button onclick="kbPress('1')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">1</button>
+            <button onclick="kbPress('2')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">2</button>
+            <button onclick="kbPress('3')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">3</button>
+            <button onclick="kbPress('4')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">4</button>
+            <button onclick="kbPress('5')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">5</button>
+            <button onclick="kbPress('6')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">6</button>
+            <button onclick="kbPress('7')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">7</button>
+            <button onclick="kbPress('8')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">8</button>
+            <button onclick="kbPress('9')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">9</button>
+            <button onclick="kbPress('0')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">0</button>
+            <button onclick="kbBackspace()" class="w-14 py-1.5 bg-red-950/60 hover:bg-red-900 text-xs text-red-400 rounded">Back</button>
+          </div>
+          <!-- Row 2 -->
+          <div class="flex gap-1 pl-2">
+            <button onclick="kbPress('Q')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">Q</button>
+            <button onclick="kbPress('W')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">W</button>
+            <button onclick="kbPress('E')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">E</button>
+            <button onclick="kbPress('R')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">R</button>
+            <button onclick="kbPress('T')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">T</button>
+            <button onclick="kbPress('Y')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">Y</button>
+            <button onclick="kbPress('U')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">U</button>
+            <button onclick="kbPress('I')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">I</button>
+            <button onclick="kbPress('O')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">O</button>
+            <button onclick="kbPress('P')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">P</button>
+          </div>
+          <!-- Row 3 -->
+          <div class="flex gap-1 pl-4">
+            <button onclick="kbPress('A')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">A</button>
+            <button onclick="kbPress('S')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">S</button>
+            <button onclick="kbPress('D')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">D</button>
+            <button onclick="kbPress('F')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">F</button>
+            <button onclick="kbPress('G')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">G</button>
+            <button onclick="kbPress('H')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">H</button>
+            <button onclick="kbPress('J')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">J</button>
+            <button onclick="kbPress('K')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">K</button>
+            <button onclick="kbPress('L')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">L</button>
+          </div>
+          <!-- Row 4 -->
+          <div class="flex gap-1 pl-6">
+            <button onclick="kbPress('Z')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">Z</button>
+            <button onclick="kbPress('X')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">X</button>
+            <button onclick="kbPress('C')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">C</button>
+            <button onclick="kbPress('V')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">V</button>
+            <button onclick="kbPress('B')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">B</button>
+            <button onclick="kbPress('N')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">N</button>
+            <button onclick="kbPress('M')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">M</button>
+            <button onclick="kbPress(',')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">,</button>
+            <button onclick="kbPress('.')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">.</button>
+          </div>
+          <!-- Space & Special -->
+          <div class="flex gap-1">
+            <button onclick="kbPress(' ')" class="flex-[4] py-2 bg-slate-900 hover:bg-slate-800 text-xs text-slate-200 rounded">SPACE BAR</button>
+            <button onclick="kbPress('你好')" class="flex-[1.5] py-2 bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-200 font-zh rounded">你好</button>
+            <button onclick="kbPress('老師')" class="flex-[1.5] py-2 bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-200 font-zh rounded">老師</button>
+            <button onclick="kbPress('Aether')" class="flex-[1.5] py-2 bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-200 rounded">Aether</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- RIGHT CONTEXT PANEL & WORKSPACE TEMPLATE SELECTOR -->
+    <aside class="w-64 glass-panel border-l border-slate-800/80 flex flex-col shrink-0 z-20">
+      <div class="p-4 border-b border-slate-800 flex items-center gap-1.5">
+        <i data-lucide="layout-grid" class="w-4 h-4 text-brand-cyan"></i>
+        <span class="font-bold text-xs uppercase tracking-wider text-slate-400">Classroom Guides</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Overlay Handwriting Guides -->
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-2 uppercase">Writing Overlays</label>
+          <div class="space-y-2">
+            <button onclick="applyWritingTemplate('none')" class="w-full text-left p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex items-center gap-2 text-xs transition-all text-slate-300 hover:text-white">
+              <span class="w-4 h-4 rounded border border-slate-500 flex items-center justify-center text-[10px]">✕</span>
+              Clear Overlays
+            </button>
+            <button onclick="applyWritingTemplate('zhuyin')" class="w-full text-left p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex items-center gap-2 text-xs transition-all text-slate-300 hover:text-white">
+              <span class="w-4 h-4 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center text-[10px] font-zh">田</span>
+              Chinese Character Grid (田字格)
+            </button>
+            <button onclick="applyWritingTemplate('kindergarten')" class="w-full text-left p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex items-center gap-2 text-xs transition-all text-slate-300 hover:text-white">
+              <span class="w-4 h-4 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center text-[10px]">三</span>
+              Blue-Red-Blue Guide
+            </button>
+            <button onclick="applyWritingTemplate('grid')" class="w-full text-left p-2.5 rounded-lg glass-card border border-slate-800 hover:border-brand-500/30 flex items-center gap-2 text-xs transition-all text-slate-300 hover:text-white">
+              <span class="w-4 h-4 rounded bg-brand-gold/20 text-brand-gold border border-brand-gold/30 flex items-center justify-center text-[10px]">井</span>
+              Standard Graphing Grid
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-slate-800" />
+
+        <!-- Quick Elements Adder -->
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-2 uppercase">Media & Text Adders</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="promptTextAdd()" class="p-2 bg-slate-900 border border-slate-800 hover:bg-slate-800 rounded-lg text-xs flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="type" class="w-4 h-4 text-emerald-400"></i>
+              <span>Add Text</span>
+            </button>
+            <button onclick="promptStickyAdd()" class="p-2 bg-slate-900 border border-slate-800 hover:bg-slate-800 rounded-lg text-xs flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="sticky-note" class="w-4 h-4 text-amber-400"></i>
+              <span>Sticky Note</span>
+            </button>
+            <button onclick="promptImageAdd()" class="p-2 bg-slate-900 border border-slate-800 hover:bg-slate-800 rounded-lg text-xs flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="image" class="w-4 h-4 text-brand-cyan"></i>
+              <span>Import Image</span>
+            </button>
+            <button onclick="triggerLocalFileUpload()" class="p-2 bg-slate-900 border border-slate-800 hover:bg-slate-800 rounded-lg text-xs flex flex-col items-center gap-1 transition-all text-slate-300 hover:text-white">
+              <i data-lucide="upload-cloud" class="w-4 h-4 text-brand-pink"></i>
+              <span>Local File</span>
+            </button>
+          </div>
+          <!-- Hidden Native File Upload Support -->
+          <input type="file" id="localFileInput" accept="image/*" class="hidden" onchange="handleLocalFile(event)">
+        </div>
+
+        <hr class="border-slate-800" />
+
+        <!-- Educational Tracing/Writing Practice Assets -->
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-2 uppercase">Practice Guides</label>
+          <div class="space-y-1.5">
+            <button onclick="insertGuideCharacter('永')" class="w-full text-left p-1.5 rounded bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[11px] flex justify-between items-center transition-all">
+              <span class="flex items-center gap-2"><span class="font-zh font-bold text-rose-400 text-sm">永</span> Calligraphy Standard </span>
+              <span class="text-[10px] text-slate-500 font-zh">Yǒng</span>
+            </button>
+            <button onclick="insertGuideCharacter('學')" class="w-full text-left p-1.5 rounded bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[11px] flex justify-between items-center transition-all">
+              <span class="flex items-center gap-2"><span class="font-zh font-bold text-emerald-400 text-sm">學</span> Learning & Study</span>
+              <span class="text-[10px] text-slate-500 font-zh">Xué</span>
+            </button>
+            <button onclick="insertGuideCharacter('美')" class="w-full text-left p-1.5 rounded bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[11px] flex justify-between items-center transition-all">
+              <span class="flex items-center gap-2"><span class="font-zh font-bold text-cyan-400 text-sm">美</span> Beauty & Art</span>
+              <span class="text-[10px] text-slate-500 font-zh">Měi</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick Canvas Actions Info Box -->
+      <div class="p-3 bg-slate-950/80 border-t border-slate-800 text-[10px] text-slate-500 leading-relaxed">
+        <p class="font-bold text-slate-400 mb-1">Interactive Keyboard shortcuts:</p>
+        <ul class="space-y-0.5">
+          <li>• <kbd class="px-1 bg-slate-800 text-slate-300 rounded">Ctrl+Z</kbd> Undo stroke</li>
+          <li>• <kbd class="px-1 bg-slate-800 text-slate-300 rounded">V</kbd> Hand Selection tool</li>
+          <li>• <kbd class="px-1 bg-slate-800 text-slate-300 rounded">P</kbd> Basic Drawing Pen</li>
+          <li>• <kbd class="px-1 bg-slate-800 text-slate-300 rounded">E</kbd> Quick Eraser Mode</li>
+        </ul>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- FLOATING BOTTOM DECK: INTERACTIVE WHITEBOARD TOOL CONTROLLER -->
+  <div class="absolute bottom-5 left-1/2 transform -translate-x-1/2 z-30 flex flex-col items-center gap-2.5">
+    
+    <!-- Color Picker & Thickness Settings Drawer Overlay -->
+    <div id="penConfigDrawer" class="hidden glass-panel border border-slate-800 rounded-xl px-4 py-3 flex items-center gap-4 text-xs shadow-xl animate-fade-in">
+      <!-- Brush Thickness -->
+      <div class="flex items-center gap-2 border-r border-slate-800 pr-4">
+        <label class="text-slate-400 font-semibold">Size:</label>
+        <input id="penThicknessSlider" type="range" min="2" max="60" value="8" class="w-24 accent-brand-cyan" onchange="updatePenSettingsFromUI()">
+        <span id="penThicknessValue" class="font-mono text-cyan-400 font-bold">8px</span>
+      </div>
+
+      <!-- Glow/Neon Ink Mode Switcher -->
+      <div class="flex items-center gap-2 border-r border-slate-800 pr-4">
+        <label class="text-slate-400 font-semibold flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-400"></i> Neon Ink:
+        </label>
+        <input id="glowInkCheckbox" type="checkbox" class="w-4 h-4 rounded accent-brand-cyan" onchange="updatePenSettingsFromUI()">
+      </div>
+
+      <!-- Quick Custom Hex Color Input -->
+      <div class="flex items-center gap-2">
+        <label class="text-slate-400 font-semibold">Hex Color:</label>
+        <input id="penColorHex" type="color" value="#06b6d4" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" onchange="updateColorFromHex(this.value)">
+      </div>
+    </div>
+
+    <!-- MAIN DOCK PANEL -->
+    <div class="glass-panel border border-slate-800/80 rounded-full px-5 py-2.5 flex items-center gap-3.5 shadow-2xl relative">
+      
+      <!-- Tool 1: Select / Hand Transform Tool -->
+      <button id="tool-select" onclick="setDrawingTool('select')" class="p-2.5 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center relative group" title="Selection Mode">
+        <i data-lucide="mouse-pointer" class="w-5 h-5"></i>
+        <div class="absolute -top-10 bg-slate-950 border border-slate-800 text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-all">Selection Tool</div>
+      </button>
+
+      <!-- Tool 2: Normal Writing Pen -->
+      <button id="tool-pen" onclick="setDrawingTool('pen')" class="p-2.5 rounded-full bg-brand-500/20 border border-brand-500/30 text-brand-cyan transition-all flex items-center justify-center relative group" title="Standard Pen">
+        <i data-lucide="pen-tool" class="w-5 h-5"></i>
+        <div class="absolute -top-10 bg-slate-950 border border-slate-800 text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-all">Standard Pen</div>
+      </button>
+
+      <!-- Tool 3: Highlighter Marker -->
+      <button id="tool-highlighter" onclick="setDrawingTool('highlighter')" class="p-2.5 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center relative group" title="Highlighter Mode">
+        <i data-lucide="brush" class="w-5 h-5"></i>
+        <div class="absolute -top-10 bg-slate-950 border border-slate-800 text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-all">Highlighter</div>
+      </button>
+
+      <!-- Tool 4: Calligraphy Brush -->
+      <button id="tool-calligraphy" onclick="setDrawingTool('calligraphy')" class="p-2.5 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center relative group" title="Calligraphy Chalk">
+        <i data-lucide="feather" class="w-5 h-5"></i>
+        <div class="absolute -top-10 bg-slate-950 border border-slate-800 text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-all">Chalk / Calligraphy</div>
+      </button>
+
+      <!-- Tool 5: Laser Pointer Tool -->
+      <button id="tool-laser" onclick="setDrawingTool('laser')" class="p-2.5 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center relative group" title="Laser Pointer Tracking">
+        <i data-lucide="zap" class="w-5 h-5"></i>
+        <div class="absolute -top-10 bg-slate-950 border border-slate-800 text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-all">Laser Pointer</div>
+      </button>
+
+      <div class="h-6 w-px bg-slate-800"></div>
+
+      <!-- Tool 6: Interactive Object Eraser -->
+      <button id="tool-eraser" onclick="setDrawingTool('eraser')" class="p-2.5 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center relative group" title="Eraser Tool">
+        <i data-lucide="eraser" class="w-5 h-5"></i>
+        <div class="absolute -top-10 bg-slate-950 border border-slate-800 text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-all">Eraser</div>
+      </button>
+
+      <!-- Tool 7: Fast Quick Access Color Palette -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="setPenColor('#ef4444')" class="w-5 h-5 rounded-full bg-red-500 border border-white/20 transition-all scale-100 hover:scale-110" title="Crimson Red"></button>
+        <button onclick="setPenColor('#06b6d4')" class="w-5 h-5 rounded-full bg-cyan-500 border border-white/20 transition-all scale-100 hover:scale-110" title="Cyan Neon"></button>
+        <button onclick="setPenColor('#10b981')" class="w-5 h-5 rounded-full bg-emerald-500 border border-white/20 transition-all scale-100 hover:scale-110" title="Forest Green"></button>
+        <button onclick="setPenColor('#eab308')" class="w-5 h-5 rounded-full bg-yellow-500 border border-white/20 transition-all scale-100 hover:scale-110" title="Sun Gold"></button>
+        <button onclick="setPenColor('#ffffff')" class="w-5 h-5 rounded-full bg-white border border-white/20 transition-all scale-100 hover:scale-110" title="True White"></button>
+      </div>
+
+      <div class="h-6 w-px bg-slate-800"></div>
+
+      <!-- Settings Configuration Drawer Toggle Button -->
+      <button onclick="togglePenConfigDrawer()" class="p-2 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center" title="Pen Details">
+        <i data-lucide="settings-2" class="w-4.5 h-4.5"></i>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- MULTIPURPOSE STUDENT ROSTER CONFIGURATION MODAL -->
+  <div id="rosterConfigModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="glass-panel border border-slate-800 w-full max-w-md rounded-2xl p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-sm font-bold tracking-wider uppercase text-slate-200">Interactive Student Roster Setup</h3>
+        <button onclick="closeRosterConfigModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      
+      <p class="text-xs text-slate-400 mb-4">Paste student names separated by commas to set up active interactive roster list. Teams and groups auto-generate.</p>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Roster List (CSV Format)</label>
+          <textarea id="rosterCsvInput" class="w-full h-24 p-3 rounded-lg text-xs glass-input resize-none" placeholder="Avery Chen, Brandon Lin, Chloe Wu, David Yeh, Emily Huang, Fiona Gao, Gary Chang"></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="saveRosterFromModal()" class="flex-1 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-xs font-bold text-white transition-all">
+            Update Student List
+          </button>
+          <button onclick="closeRosterConfigModal()" class="flex-1 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-300 transition-all">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CORE LOGIC: JS MULTI-THREAD IMPLEMENTATION -->
+  <script>
+    // System State Variables
+    let currentTool = 'pen'; // pen, select, highlighter, calligraphy, laser, eraser
+    let activeColor = '#06b6d4';
+    let penThickness = 8;
+    let isGlowInk = false;
+    let boardTheme = 'dark'; // dark, light, greenboard
+
+    // Classroom Student State
+    let studentsRoster = [
+      { name: 'Chloe Wu (吳品儀)', score: 0, group: 'Alpha' },
+      { name: 'Brandon Lin (林聖博)', score: 0, group: 'Beta' },
+      { name: 'Avery Chen (陳楷威)', score: 0, group: 'Alpha' },
+      { name: 'Emily Huang (黃于婷)', score: 0, group: 'Beta' },
+      { name: 'David Yeh (葉子齊)', score: 0, group: 'Alpha' },
+      { name: 'Fiona Gao (高詠薇)', score: 0, group: 'Beta' },
+      { name: 'Arthur Chang (張致遠)', score: 0, group: 'Alpha' },
+      { name: 'Lucas Wang (王晨曦)', score: 0, group: 'Beta' }
+    ];
+
+    // High performance drawing memory
+    let strokesHistory = []; // Main history of finished paths
+    let currentStrokePoints = []; // Real-time coordinates
+    let canvasObjects = []; // Non-vector text, sticky notes, character grids, images, etc.
+    let selectedObjectIndex = -1; // Index of selected item in canvasObjects
+    let isDrawing = false;
+    let isDraggingObject = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    // Laser Tracker State
+    let laserTimer = null;
+
+    // HTML Elements Cache
+    const canvas = document.getElementById('whiteboardCanvas');
+    const ctx = canvas.getContext('2d');
+    const workspaceContainer = document.getElementById('workspaceContainer');
+    const welcomeMessage = document.getElementById('welcomeMessage');
+    const activeStudentsCountLabel = document.getElementById('activeStudentsCount');
+
+    // INITIALIZATION ON WINDOW LOAD
+    window.onload = function() {
+      lucide.createIcons();
+      adjustCanvasSize();
+      renderActiveRoster();
+      
+      // Setup dynamic mouse/touch listeners
+      setupCanvasEventListeners();
+
+      // Initiate interactive timers, clocks, and widgets
+      setInterval(updateDigitalClocks, 1000);
+      setupFloatingWidgets();
+      initDecisionWheel();
+
+      // Load initial templates
+      document.getElementById('rosterCsvInput').value = studentsRoster.map(s => s.name).join(', ');
+    };
+
+    window.onresize = function() {
+      adjustCanvasSize();
+    };
+
+    // Responsive Auto Resize Canvas
+    function adjustCanvasSize() {
+      const containerRect = workspaceContainer.getBoundingClientRect();
+      canvas.width = containerRect.width;
+      canvas.height = containerRect.height;
+      redrawEverything();
+    }
+
+    // Toggle Workspace Sidebar Collapse
+    function toggleSidebar() {
+      const leftSidebar = document.getElementById('leftSidebar');
+      const expandBtn = document.getElementById('sidebarExpandBtn');
+      
+      if (leftSidebar.classList.contains('w-72')) {
+        leftSidebar.classList.remove('w-72');
+        leftSidebar.classList.add('w-0', 'opacity-0', 'overflow-hidden');
+        expandBtn.classList.remove('hidden');
+      } else {
+        leftSidebar.classList.add('w-72');
+        leftSidebar.classList.remove('w-0', 'opacity-0', 'overflow-hidden');
+        expandBtn.classList.add('hidden');
+      }
+      setTimeout(adjustCanvasSize, 350);
+    }
+
+    // Toggle Pen/Brush Details Settings Drawer
+    function togglePenConfigDrawer() {
+      const drawer = document.getElementById('penConfigDrawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    function updatePenSettingsFromUI() {
+      penThickness = parseInt(document.getElementById('penThicknessSlider').value);
+      document.getElementById('penThicknessValue').innerText = penThickness + 'px';
+      isGlowInk = document.getElementById('glowInkCheckbox').checked;
+    }
+
+    function updateColorFromHex(hexValue) {
+      activeColor = hexValue;
+    }
+
+    // Dynamic Switch Theme
+    function toggleDarkLightBoard() {
+      if (boardTheme === 'dark') {
+        boardTheme = 'greenboard';
+        workspaceContainer.className = "flex-1 relative bg-greenboard transition-all duration-300 select-none overflow-hidden";
+      } else if (boardTheme === 'greenboard') {
+        boardTheme = 'light';
+        workspaceContainer.className = "flex-1 relative bg-grid-light transition-all duration-300 select-none overflow-hidden";
+      } else {
+        boardTheme = 'dark';
+        workspaceContainer.className = "flex-1 relative bg-grid-dark transition-all duration-300 select-none overflow-hidden";
+      }
+      redrawEverything();
+    }
+
+    // SET TOOL FUNCTION
+    function setDrawingTool(toolName) {
+      currentTool = toolName;
+      
+      // Update UI active indicator states
+      const tools = ['select', 'pen', 'highlighter', 'calligraphy', 'laser', 'eraser'];
+      tools.forEach(t => {
+        const btn = document.getElementById(`tool-${t}`);
+        if (btn) {
+          if (t === toolName) {
+            btn.className = "p-2.5 rounded-full bg-brand-500/20 border border-brand-500/30 text-brand-cyan transition-all flex items-center justify-center relative group";
+          } else {
+            btn.className = "p-2.5 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center relative group";
+          }
+        }
+      });
+
+      // Clear selection logic if changing away from selection tool
+      if (currentTool !== 'select') {
+        selectedObjectIndex = -1;
+        redrawEverything();
+      }
+    }
+
+    function setPenColor(color) {
+      activeColor = color;
+      document.getElementById('penColorHex').value = color;
+    }
+
+    // CANVAS DRAWING & RE-RENDERING PIPELINE
+    function setupCanvasEventListeners() {
+      // Touch events support
+      canvas.addEventListener('touchstart', handleStartDrawing, { passive: false });
+      canvas.addEventListener('touchmove', handleMoveDrawing, { passive: false });
+      canvas.addEventListener('touchend', handleStopDrawing, { passive: false });
+
+      // Mouse events support
+      canvas.addEventListener('mousedown', handleStartDrawing);
+      canvas.addEventListener('mousemove', handleMoveDrawing);
+      canvas.addEventListener('mouseup', handleStopDrawing);
+    }
+
+    function getCoordinate(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (e.touches && e.touches.length > 0) {
+        return {
+          x: e.touches[0].clientX - rect.left,
+          y: e.touches[0].clientY - rect.top
+        };
+      } else {
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+    }
+
+    // DRAWING EVENT HANDLERS
+    function handleStartDrawing(e) {
+      e.preventDefault();
+      isDrawing = true;
+      const coords = getCoordinate(e);
+
+      // Welcome message dismiss
+      welcomeMessage.style.opacity = '0';
+
+      if (currentTool === 'select') {
+        // Selection Logic
+        selectedObjectIndex = findObjectAtCoords(coords.x, coords.y);
+        if (selectedObjectIndex !== -1) {
+          isDraggingObject = true;
+          const obj = canvasObjects[selectedObjectIndex];
+          dragStartX = coords.x - obj.x;
+          dragStartY = coords.y - obj.y;
+        }
+        redrawEverything();
+      } else if (currentTool === 'eraser') {
+        // Erase Object or Stroke Logic
+        eraseElementsAt(coords.x, coords.y);
+      } else if (currentTool === 'laser') {
+        // Laser pointer mode
+        triggerLaserPointer(coords.x, coords.y);
+      } else {
+        // Write Mode
+        currentStrokePoints = [coords];
+      }
+    }
+
+    function handleMoveDrawing(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const coords = getCoordinate(e);
+
+      if (currentTool === 'select' && isDraggingObject && selectedObjectIndex !== -1) {
+        // Realtime drag element
+        const obj = canvasObjects[selectedObjectIndex];
+        obj.x = coords.x - dragStartX;
+        obj.y = coords.y - dragStartY;
+        redrawEverything();
+      } else if (currentTool === 'eraser') {
+        eraseElementsAt(coords.x, coords.y);
+      } else if (currentTool === 'laser') {
+        triggerLaserPointer(coords.x, coords.y);
+      } else if (currentTool !== 'select') {
+        // Accumulate stroke coordinates
+        currentStrokePoints.push(coords);
+        drawActiveStrokeProgress();
+      }
+    }
+
+    function handleStopDrawing(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+      isDraggingObject = false;
+
+      // Laser Tracker Stop
+      if (currentTool === 'laser') {
+        hideLaserPointer();
+      }
+
+      // Finish current active stroke path
+      if (currentStrokePoints.length > 1) {
+        strokesHistory.push({
+          tool: currentTool,
+          points: currentStrokePoints,
+          color: activeColor,
+          thickness: penThickness,
+          glow: isGlowInk
+        });
+      }
+      currentStrokePoints = [];
+      redrawEverything();
+    }
+
+    // DRAW ACTIVE REAL-TIME LINE PREVIEW
+    function drawActiveStrokeProgress() {
+      if (currentStrokePoints.length < 2) return;
+      
+      // Draw standard line styles on canvas temporary overlay
+      redrawEverything();
+      drawStrokePath(currentStrokePoints, currentTool, activeColor, penThickness, isGlowInk);
+    }
+
+    // CENTRAL RENDERER
+    function redrawEverything() {
+      // Clear viewport
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Render all completed stroke paths
+      strokesHistory.forEach(stroke => {
+        drawStrokePath(stroke.points, stroke.tool, stroke.color, stroke.thickness, stroke.glow);
+      });
+
+      // Render custom canvas objects (Sticky Notes, Text Guides)
+      canvasObjects.forEach((obj, idx) => {
+        drawCanvasObject(obj, idx === selectedObjectIndex);
+      });
+    }
+
+    // VECTOR PATH GRAPHICS PIPELINE
+    function drawStrokePath(points, tool, color, thickness, glow) {
+      if (points.length < 2) return;
+
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+
+      // Quadratic Curve Interpolation for Ultra-Smooth Natural Ink Physics
+      for (let i = 1; i < points.length - 1; i++) {
+        const xc = (points[i].x + points[i + 1].x) / 2;
+        const yc = (points[i].y + points[i + 1].y) / 2;
+        ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+      }
+      ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Advanced brushes simulation configuration
+      if (tool === 'highlighter') {
+        ctx.strokeStyle = convertToRGBA(color, 0.45);
+        ctx.lineWidth = thickness * 2.2;
+      } else if (tool === 'calligraphy') {
+        // Simulated Chalk/Calligraphy texture using double stacked lines
+        ctx.strokeStyle = color;
+        ctx.lineWidth = thickness * 1.3;
+        ctx.shadowBlur = 1.5;
+        ctx.shadowColor = color;
+      } else {
+        // Standard high fidelity pen
+        ctx.strokeStyle = color;
+        ctx.lineWidth = thickness;
+      }
+
+      // Dynamic glowing neon mode
+      if (glow) {
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = color;
+      } else {
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.stroke();
+      ctx.shadowBlur = 0; // Reset
+    }
+
+    // CANVAS OBJECT DESIGN SYSTEMS
+    function drawCanvasObject(obj, isSelected) {
+      ctx.save();
+      
+      if (obj.type === 'text') {
+        ctx.font = `bold ${obj.fontSize}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = obj.color;
+        ctx.fillText(obj.content, obj.x, obj.y);
+        
+        // Render boundary wrapper if selected
+        if (isSelected) {
+          ctx.strokeStyle = 'rgba(79, 70, 229, 0.8)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          const width = ctx.measureText(obj.content).width;
+          ctx.strokeRect(obj.x - 4, obj.y - obj.fontSize, width + 8, obj.fontSize + 8);
+        }
+      } 
+      
+      else if (obj.type === 'sticky') {
+        // Glassy post-it sticky representation
+        ctx.fillStyle = obj.color || 'rgba(251, 191, 36, 0.85)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 1;
+        
+        // Draw Glassy Rounded Rect for sticky
+        drawRoundedRect(ctx, obj.x, obj.y, obj.w, obj.h, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Write content wrapping nicely
+        ctx.font = '13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#0f172a'; // Contrast dark text
+        wrapText(ctx, obj.content, obj.x + 12, obj.y + 24, obj.w - 24, 18);
+
+        if (isSelected) {
+          ctx.strokeStyle = '#4f46e5';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([0]);
+          ctx.strokeRect(obj.x - 2, obj.y - 2, obj.w + 4, obj.h + 4);
+        }
+      }
+
+      else if (obj.type === 'character') {
+        // Render high-fidelity Taiwanese practice character block
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.05)';
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.3)';
+        ctx.lineWidth = 2;
+        
+        // Draw Outer Frame
+        ctx.strokeRect(obj.x, obj.y, obj.size, obj.size);
+        ctx.fillRect(obj.x, obj.y, obj.size, obj.size);
+
+        // Dotted Center cross guides
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.15)';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(obj.x + obj.size / 2, obj.y);
+        ctx.lineTo(obj.x + obj.size / 2, obj.y + obj.size);
+        ctx.moveTo(obj.x, obj.y + obj.size / 2);
+        ctx.lineTo(obj.x + obj.size, obj.y + obj.size / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Stroke Tracer Outline Display
+        ctx.font = `bold ${obj.size * 0.85}px "Noto Serif TC", serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'; // Light guide color to paint over
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(obj.char, obj.x + obj.size / 2, obj.y + obj.size / 2);
+        
+        // Pronunciation Bopomofo / Pinyin Annotation Small text
+        ctx.font = '11px "Plus Jakarta Sans"';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fillText('Guide Character', obj.x + obj.size / 2, obj.y - 10);
+
+        if (isSelected) {
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(obj.x - 3, obj.y - 3, obj.size + 6, obj.size + 6);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // HELPER CANVAS GEOMETRY BUILDERS
+    function drawRoundedRect(c, x, y, width, height, radius) {
+      c.beginPath();
+      c.moveTo(x + radius, y);
+      c.lineTo(x + width - radius, y);
+      c.quadraticCurveTo(x + width, y, x + width, y + radius);
+      c.lineTo(x + width, y + height - radius);
+      c.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      c.lineTo(x + radius, y + height);
+      c.quadraticCurveTo(x, y + height, x, y + height - radius);
+      c.lineTo(x, y + radius);
+      c.quadraticCurveTo(x, y, x + radius, y);
+      c.closePath();
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      for (let n = 0; n < words.length; n++) {
+        let testLine = line + words[n] + ' ';
+        let metrics = context.measureText(testLine);
+        let testWidth = metrics.width;
+        if (testWidth > maxWidth && n > 0) {
+          context.fillText(line, x, y);
+          line = words[n] + ' ';
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      context.fillText(line, x, y);
+    }
+
+    // SEARCH CLICK ELEMENT FOR SELECTION
+    function findObjectAtCoords(x, y) {
+      // Loop backwards so top objects are selected first
+      for (let i = canvasObjects.length - 1; i >= 0; i--) {
+        const obj = canvasObjects[i];
+        if (obj.type === 'text') {
+          // Approximate hit box text
+          ctx.font = `bold ${obj.fontSize}px sans-serif`;
+          const w = ctx.measureText(obj.content).width;
+          if (x >= obj.x - 10 && x <= obj.x + w + 10 && y >= obj.y - obj.fontSize && y <= obj.y + 10) {
+            return i;
+          }
+        } else if (obj.type === 'sticky') {
+          if (x >= obj.x && x <= obj.x + obj.w && y >= obj.y && y <= obj.y + obj.h) {
+            return i;
+          }
+        } else if (obj.type === 'character') {
+          if (x >= obj.x && x <= obj.x + obj.size && y >= obj.y && y <= obj.y + obj.size) {
+            return i;
+          }
+        }
+      }
+      return -1;
+    }
+
+    // ERASE PIPELINE
+    function eraseElementsAt(x, y) {
+      // 1. Remove vector lines nearby
+      strokesHistory = strokesHistory.filter(stroke => {
+        // If any point on stroke is close to eraser, delete whole stroke path
+        const isNear = stroke.points.some(pt => {
+          const dist = Math.sqrt(Math.pow(pt.x - x, 2) + Math.pow(pt.y - y, 2));
+          return dist < 24; // 24px active eraser radius
+        });
+        return !isNear;
+      });
+
+      // 2. Remove customized canvasObjects
+      canvasObjects = canvasObjects.filter(obj => {
+        if (obj.type === 'text') {
+          return Math.sqrt(Math.pow(obj.x - x, 2) + Math.pow(obj.y - y, 2)) > 30;
+        } else if (obj.type === 'sticky') {
+          // If tap inside bounds, delete
+          const inside = x >= obj.x && x <= obj.x + obj.w && y >= obj.y && y <= obj.y + obj.h;
+          return !inside;
+        } else if (obj.type === 'character') {
+          const insideGrid = x >= obj.x && x <= obj.x + obj.size && y >= obj.y && y <= obj.y + obj.size;
+          return !insideGrid;
+        }
+        return true;
+      });
+
+      redrawEverything();
+    }
+
+    // FLOATING UTILITY WIDGET ENGINE (DRAG & FOCUS SYSTEM)
+    function setupFloatingWidgets() {
+      const widgets = document.querySelectorAll('.floating-widget');
+      widgets.forEach(widget => {
+        const handle = widget.querySelector('.drag-handle');
+        if (handle) {
+          handle.addEventListener('mousedown', (e) => startWidgetDrag(e, widget));
+          handle.addEventListener('touchstart', (e) => startWidgetDrag(e, widget), { passive: true });
+        }
+      });
+    }
+
+    function startWidgetDrag(e, widget) {
+      // Top z-index focus styling
+      document.querySelectorAll('.floating-widget').forEach(w => w.style.zIndex = "40");
+      widget.style.zIndex = "50";
+
+      const startX = e.clientX || e.touches[0].clientX;
+      const startY = e.clientY || e.touches[0].clientY;
+      const widgetRect = widget.getBoundingClientRect();
+      const shiftX = startX - widgetRect.left;
+      const shiftY = startY - widgetRect.top;
+
+      function moveAt(pageX, pageY) {
+        widget.style.left = (pageX - shiftX) + 'px';
+        widget.style.top = (pageY - shiftY) + 'px';
+      }
+
+      function onMouseMove(event) {
+        const moveX = event.clientX || event.touches[0].clientX;
+        const moveY = event.clientY || event.touches[0].clientY;
+        moveAt(moveX, moveY);
+      }
+
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('touchmove', onMouseMove, { passive: true });
+
+      function onMouseUp() {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('touchmove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        document.removeEventListener('touchend', onMouseUp);
+      }
+
+      document.addEventListener('mouseup', onMouseUp);
+      document.addEventListener('touchend', onMouseUp);
+    }
+
+    function openWidget(id) {
+      const widget = document.getElementById(id);
+      if (widget) {
+        widget.classList.remove('hidden');
+        widget.style.zIndex = "50";
+      }
+    }
+
+    function closeWidget(id) {
+      const widget = document.getElementById(id);
+      if (widget) {
+        widget.classList.add('hidden');
+      }
+    }
+
+    // LASER BEAM EFFECT
+    function triggerLaserPointer(x, y) {
+      const pointer = document.getElementById('laserPointerIndicator');
+      pointer.style.left = `${x}px`;
+      pointer.style.top = `${y}px`;
+      pointer.classList.remove('hidden');
+
+      // Automatic fadeout countdown delay
+      clearTimeout(laserTimer);
+      laserTimer = setTimeout(hideLaserPointer, 1500);
+    }
+
+    function hideLaserPointer() {
+      const pointer = document.getElementById('laserPointerIndicator');
+      pointer.classList.add('hidden');
+    }
+
+    // WRITING PRACTICE CLASSROOM GUIDES & GRID
+    function applyWritingTemplate(templateName) {
+      const overlay = document.getElementById('writingGuideOverlay');
+      overlay.innerHTML = ''; // Reset
+
+      if (templateName === 'zhuyin') {
+        // Red Grid guide
+        overlay.style.backgroundSize = "160px 160px";
+        overlay.style.backgroundImage = `
+          linear-gradient(to right, rgba(239, 68, 68, 0.15) 2px, transparent 2px),
+          linear-gradient(to bottom, rgba(239, 68, 68, 0.15) 2px, transparent 2px)
+        `;
+      } else if (templateName === 'kindergarten') {
+        // Blue red blue
+        overlay.style.backgroundSize = "100% 120px";
+        overlay.style.backgroundImage = `
+          linear-gradient(rgba(59, 130, 246, 0.25) 2px, transparent 2px),
+          linear-gradient(rgba(239, 68, 68, 0.2) 2px, transparent 2px),
+          linear-gradient(rgba(59, 130, 246, 0.25) 2px, transparent 2px)
+        `;
+        overlay.style.backgroundPosition = "0 0px, 0 30px, 0 60px";
+      } else if (templateName === 'grid') {
+        overlay.style.backgroundSize = "60px 60px";
+        overlay.style.backgroundImage = `
+          linear-gradient(to right, rgba(99, 102, 241, 0.1) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(99, 102, 241, 0.1) 1px, transparent 1px)
+        `;
+      } else {
+        overlay.style.backgroundImage = "none";
+      }
+    }
+
+    // DICTIONARY GUIDE CHINESE CHARACTER TRACER EXPORTER
+    function insertGuideCharacter(char) {
+      const newChar = {
+        type: 'character',
+        char: char,
+        x: canvas.width / 2 - 100,
+        y: canvas.height / 2 - 100,
+        size: 200
+      };
+      canvasObjects.push(newChar);
+      redrawEverything();
+      setDrawingTool('select');
+    }
+
+    // ELEMENT ADDERS (STICKY / TEXT / IMAGES)
+    function promptTextAdd() {
+      const text = prompt("Enter text value to write on whiteboard:", "Math Formula: a² + b² = c²");
+      if (text) {
+        canvasObjects.push({
+          type: 'text',
+          content: text,
+          x: canvas.width / 2 - 100,
+          y: canvas.height / 2,
+          fontSize: 24,
+          color: activeColor
+        });
+        redrawEverything();
+        setDrawingTool('select');
+      }
+    }
+
+    // STICKY NOTE CREATION
+    function promptStickyAdd() {
+      const note = prompt("Type text for floating class post-it note:", "Student Presentation: 10:15 AM");
+      if (note) {
+        canvasObjects.push({
+          type: 'sticky',
+          content: note,
+          x: canvas.width / 2 - 120,
+          y: canvas.height / 2 - 80,
+          w: 200,
+          h: 160,
+          color: 'rgba(251, 191, 36, 0.9)'
+        });
+        redrawEverything();
+        setDrawingTool('select');
+      }
+    }
+
+    function promptImageAdd() {
+      const url = prompt("Enter complete image HTTP source web address:", "https://picsum.photos/400/300");
+      if (url) {
+        // Simulating text annotation placeholder to draw image or render visually on HTML overlays
+        canvasObjects.push({
+          type: 'text',
+          content: `[Photo Asset: ${url}]`,
+          x: canvas.width / 2 - 150,
+          y: canvas.height / 2,
+          fontSize: 16,
+          color: '#e2e8f0'
+        });
+        redrawEverything();
+      }
+    }
+
+    function triggerLocalFileUpload() {
+      document.getElementById('localFileInput').click();
+    }
+
+    function handleLocalFile(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          // Draw standard image preview bounds
+          canvasObjects.push({
+            type: 'text',
+            content: `[File Object: ${file.name}]`,
+            x: canvas.width / 2 - 150,
+            y: canvas.height / 2,
+            fontSize: 14,
+            color: '#34d399'
+          });
+          redrawEverything();
+          setDrawingTool('select');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    // CLASSROOOM ROSTER & SCORING MANAGEMENT CORE
+    function renderActiveRoster() {
+      const listContainer = document.getElementById('rosterList');
+      listContainer.innerHTML = '';
+
+      studentsRoster.forEach((student, index) => {
+        const item = document.createElement('div');
+        item.className = "flex items-center justify-between p-2 rounded-lg bg-slate-900/60 border border-slate-800/40 text-xs hover:border-slate-700 transition-all";
+        
+        const groupColor = student.group === 'Alpha' ? 'text-red-400' : 'text-cyan-400';
+        
+        item.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full ${student.group === 'Alpha' ? 'bg-red-500' : 'bg-cyan-500'}"></span>
+            <div>
+              <span class="font-bold text-slate-200 block">${student.name}</span>
+              <span class="text-[9px] ${groupColor} font-bold">Group ${student.group}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-[10px] text-slate-400">Pts: ${student.score}</span>
+            <button onclick="awardScoreToStudent(${index}, 1)" class="w-5 h-5 rounded bg-brand-cyan hover:bg-cyan-500 text-slate-900 flex items-center justify-center font-bold text-xs" title="Award point">+</button>
+          </div>
+        `;
+        listContainer.appendChild(item);
+      });
+
+      document.getElementById('activeStudentsCount').innerText = `${studentsRoster.length} Active Students`;
+    }
+
+    function awardScoreToStudent(index, delta) {
+      studentsRoster[index].score += delta;
+      
+      // Mirror Team points for competitive leaderboard
+      if (studentsRoster[index].group === 'Alpha') {
+        changeScore('Alpha', delta);
+      } else {
+        changeScore('Beta', delta);
+      }
+      renderActiveRoster();
+    }
+
+    function changeScore(team, val) {
+      const element = document.getElementById(`score${team}`);
+      if (element) {
+        let currentScore = parseInt(element.innerText);
+        element.innerText = Math.max(0, currentScore + val);
+      }
+    }
+
+    function resetScores() {
+      document.getElementById('scoreAlpha').innerText = '0';
+      document.getElementById('scoreBeta').innerText = '0';
+      studentsRoster.forEach(s => s.score = 0);
+      renderActiveRoster();
+    }
+
+    function shuffleTeams() {
+      studentsRoster.forEach(student => {
+        student.group = Math.random() > 0.5 ? 'Alpha' : 'Beta';
+      });
+      renderActiveRoster();
+    }
+
+    function pickRandomStudent() {
+      if (studentsRoster.length === 0) return;
+      const index = Math.floor(Math.random() * studentsRoster.length);
+      const chosen = studentsRoster[index];
+      
+      const res = document.getElementById('wheelResult');
+      res.innerText = chosen.name;
+      res.className = "text-sm font-black text-emerald-400 animate-pulse";
+      openWidget('widget-spinwheel');
+    }
+
+    // STUDENT ROSTER DIALOG CONTROLLERS
+    function openRosterConfigModal() {
+      document.getElementById('rosterConfigModal').classList.remove('hidden');
+    }
+
+    function closeRosterConfigModal() {
+      document.getElementById('rosterConfigModal').classList.add('hidden');
+    }
+
+    function saveRosterFromModal() {
+      const rawText = document.getElementById('rosterCsvInput').value;
+      if (rawText.trim() === '') return;
+
+      const names = rawText.split(',').map(n => n.trim()).filter(n => n.length > 0);
+      studentsRoster = names.map((name, i) => ({
+        name: name,
+        score: 0,
+        group: i % 2 === 0 ? 'Alpha' : 'Beta'
+      }));
+
+      renderActiveRoster();
+      closeRosterConfigModal();
+    }
+
+    // AI REAL-TIME TRANSLATOR ENGINE
+    async function performAITranslation() {
+      const sourceInput = document.getElementById('translateInput').value.trim();
+      const outputArea = document.getElementById('translateOutput');
+
+      if (!sourceInput) {
+        outputArea.innerHTML = "<span class='text-red-400'>Please enter some text in English first.</span>";
+        return;
+      }
+
+      outputArea.innerHTML = "Translating with smart Mandarin Zhuyin pinyin syntax...";
+
+      // Client-side instant offline machine translation simulation
+      setTimeout(() => {
+        let translatedText = "";
+        let pronunciation = "";
+
+        // Simulated dictionary conversion for key educational words
+        const lower = sourceInput.toLowerCase();
+        if (lower.includes("hello") || lower.includes("hi")) {
+          translatedText = "你好";
+          pronunciation = "ㄋㄧˇ ㄏㄠˇ (Nǐ hǎo)";
+        } else if (lower.includes("teacher")) {
+          translatedText = "老師";
+          pronunciation = "ㄌㄠˇ ㄕ (Lǎo shī)";
+        } else if (lower.includes("student") || lower.includes("pupil")) {
+          translatedText = "學生";
+          pronunciation = "ㄒㄩㄝˊ ㄕㄥ (Xué sheng)";
+        } else if (lower.includes("classroom")) {
+          translatedText = "教室";
+          pronunciation = "ㄐㄧㄠˋ ㄕˋ (Jiào shì)";
+        } else if (lower.includes("school")) {
+          translatedText = "學校";
+          pronunciation = "ㄒㄩㄝˊ ㄒㄧㄠˋ (Xué xiào)";
+        } else if (lower.includes("taiwan")) {
+          translatedText = "台灣";
+          pronunciation = "ㄊㄞˊ ㄨㄢ (Tái wān)";
+        } else if (lower.includes("good morning")) {
+          translatedText = "早上好";
+          pronunciation = "ㄗㄠˇ ㄕㄤˋ ㄏㄠˇ (Zǎo shang hǎo)";
+        } else {
+          // Fallback generic smart translation simulation
+          translatedText = "聰明課堂 Whiteboard";
+          pronunciation = "ㄘㄨㄥ ㄇㄧㄥˊ ㄎㄜˋ ㄊㄤˊ (Cōng míng kè táng)";
+        }
+
+        outputArea.innerHTML = `
+          <div class="space-y-1">
+            <span class="text-base font-bold text-white block font-zh">${translatedText}</span>
+            <span class="text-[10px] text-brand-cyan block font-mono">${pronunciation}</span>
+          </div>
+        `;
+      }, 800);
+    }
+
+    function startVoiceRecognition() {
+      const micBtn = document.getElementById('micBtn');
+      micBtn.classList.add('bg-red-900', 'border-red-500', 'text-white', 'animate-pulse');
+      document.getElementById('translateInput').value = "Listening to your spoken voice...";
+
+      // Simulation of speech synthesis dictation completion
+      setTimeout(() => {
+        micBtn.classList.remove('bg-red-900', 'border-red-500', 'text-white', 'animate-pulse');
+        document.getElementById('translateInput').value = "Good morning teacher, welcome to school.";
+        performAITranslation();
+      }, 2000);
+    }
+
+    function speakTranslationOutput() {
+      const rawText = document.getElementById('translateOutput').innerText;
+      // Extract translation character text
+      const cleanText = rawText.split('\n')[0].trim();
+      
+      if (cleanText && 'speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'zh-TW'; // Taiwanese traditional voice accent
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function insertTranslationToCanvas() {
+      const outputText = document.getElementById('translateOutput').innerText;
+      const lines = outputText.split('\n');
+      const cleanChar = lines[0] || 'Aether';
+
+      canvasObjects.push({
+        type: 'text',
+        content: cleanChar,
+        x: canvas.width / 2 - 100,
+        y: canvas.height / 2,
+        fontSize: 32,
+        color: '#10b981' // Green highlight translated text element
+      });
+      redrawEverything();
+      setDrawingTool('select');
+    }
+
+    // TRANSLATE USER SELECTION
+    function translateCanvasSelection() {
+      if (selectedObjectIndex !== -1) {
+        const selectedObj = canvasObjects[selectedObjectIndex];
+        if (selectedObj.type === 'text') {
+          document.getElementById('translateInput').value = selectedObj.content;
+          openWidget('widget-translator');
+          performAITranslation();
+        }
+      } else {
+        alert("Please use 'Selection Mode' to click/select any whiteboard text object first.");
+      }
+    }
+
+    // FLOATING VIDEO BOX PLAYER LOADER
+    function loadStreamedVideo() {
+      const link = document.getElementById('videoUrlInput').value;
+      const display = document.getElementById('videoDisplayArea');
+
+      if (!link) {
+        display.innerHTML = "<span class='text-red-400'>Invalid Link input.</span>";
+        return;
+      }
+
+      let embedId = "u31qwQUeGuM"; // Default interactive video
+      if (link.includes("youtube.com") || link.includes("youtu.be")) {
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+        const match = link.match(regExp);
+        if (match && match[2].length === 11) {
+          embedId = match[2];
+        }
+      }
+
+      display.innerHTML = `
+        <iframe width="100%" height="100%" src="https://www.youtube.com/embed/${embedId}?autoplay=1&mute=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      `;
+    }
+
+    // INTERACTIVE WHEEL COMPONENT
+    let wheelSegments = ['Team Red', 'Team Blue', 'Avery', 'Brandon', 'Chloe', 'David', 'Emily', 'Winner!'];
+    
+    function initDecisionWheel() {
+      const wCanvas = document.getElementById('wheelCanvas');
+      const wCtx = wCanvas.getContext('2d');
+      const colors = ['#f43f5e', '#06b6d4', '#eab308', '#8b5cf6', '#10b981', '#ec4899', '#f97316', '#6366f1'];
+
+      wCtx.clearRect(0,0,180,180);
+      const totalSeg = wheelSegments.length;
+      const arc = Math.PI / (totalSeg / 2);
+
+      for (let i = 0; i < totalSeg; i++) {
+        const angle = i * arc;
+        wCtx.fillStyle = colors[i % colors.length];
+        wCtx.beginPath();
+        wCtx.arc(90, 90, 90, angle, angle + arc, false);
+        wCtx.lineTo(90, 90);
+        wCtx.fill();
+
+        // Labels
+        wCtx.save();
+        wCtx.fillStyle = '#ffffff';
+        wCtx.font = 'bold 9px "Plus Jakarta Sans"';
+        wCtx.translate(90, 90);
+        wCtx.rotate(angle + arc / 2);
+        wCtx.textAlign = "right";
+        wCtx.fillText(wheelSegments[i].substring(0, 9), 80, 4);
+        wCtx.restore();
+      }
+    }
+
+    function spinWheel() {
+      const wCanvas = document.getElementById('wheelCanvas');
+      wCanvas.classList.remove('spinning');
+      void wCanvas.offsetWidth; // Trigger reflow
+      wCanvas.classList.add('spinning');
+
+      // Random winner picker
+      setTimeout(() => {
+        const picked = wheelSegments[Math.floor(Math.random() * wheelSegments.length)];
+        const result = document.getElementById('wheelResult');
+        result.innerText = picked;
+        result.className = "text-sm font-black text-pink-400 animate-pulse";
+      }, 4000);
+    }
+
+    function flipCoin() {
+      const result = document.getElementById('wheelResult');
+      result.innerText = "Flipping Coin...";
+      setTimeout(() => {
+        const isHeads = Math.random() > 0.5;
+        result.innerText = isHeads ? "HEADS (龍)" : "TAILS (鳳)";
+      }, 1000);
+    }
+
+    // DICE SHAKER ROLLER (Single Die Roll implementation)
+    function rollInteractiveDices() {
+      const d1 = document.getElementById('classroomDice1');
+
+      d1.style.transform = 'rotate(360deg) scale(0.8)';
+
+      setTimeout(() => {
+        const r1 = Math.floor(Math.random() * 6) + 1;
+        d1.innerText = r1;
+        d1.style.transform = 'rotate(0deg) scale(1)';
+      }, 300);
+    }
+
+    // TIME & CLOCKS WORKSPACE SUITE
+    let countdownSeconds = 300;
+    let timerRunning = false;
+    let countdownInterval = null;
+
+    function updateDigitalClocks() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const s = String(now.getSeconds()).padStart(2, '0');
+      
+      const timeStr = `${h}:${m}:${s}`;
+      document.getElementById('topWidgetTime').innerText = timeStr;
+      document.getElementById('digitalClockDisplay').innerText = timeStr;
+
+      // Rotate analog widgets
+      const hrRot = (now.getHours() % 12) * 30 + now.getMinutes() * 0.5;
+      const minRot = now.getMinutes() * 6;
+      document.getElementById('analogHourHand').style.transform = `rotate(${hrRot}deg)`;
+      document.getElementById('analogMinuteHand').style.transform = `rotate(${minRot}deg)`;
+    }
+
+    function adjustCountdownTime(delta) {
+      countdownSeconds = Math.max(0, countdownSeconds + delta);
+      updateCountdownLabel();
+    }
+
+    function resetCountdown() {
+      timerRunning = false;
+      clearInterval(countdownInterval);
+      countdownSeconds = 300;
+      updateCountdownLabel();
+      document.getElementById('timerStartBtn').innerText = 'START TIMER';
+    }
+
+    function updateCountdownLabel() {
+      const mins = String(Math.floor(countdownSeconds / 60)).padStart(2, '0');
+      const secs = String(countdownSeconds % 60).padStart(2, '0');
+      document.getElementById('countdownTimerLabel').innerText = `${mins}:${secs}`;
+    }
+
+    function toggleCountdownTimer() {
+      const btn = document.getElementById('timerStartBtn');
+      if (timerRunning) {
+        clearInterval(countdownInterval);
+        timerRunning = false;
+        btn.innerText = 'RESUME TIMER';
+      } else {
+        timerRunning = true;
+        btn.innerText = 'PAUSE TIMER';
+        countdownInterval = setInterval(() => {
+          if (countdownSeconds > 0) {
+            countdownSeconds--;
+            updateCountdownLabel();
+          } else {
+            clearInterval(countdownInterval);
+            timerRunning = false;
+            btn.innerText = 'DONE!';
+            // Play simple audio chirp using Web Audio API
+            playBeepAlarm();
+          }
+        }, 1000);
+      }
+    }
+
+    function playBeepAlarm() {
+      const context = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = context.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, context.currentTime); // A5 note
+      osc.connect(context.destination);
+      osc.start();
+      osc.stop(context.currentTime + 0.6);
+    }
+
+    // FLOATING KEYBOARD PRESS EVENT DISPATCHERS
+    function kbPress(keyChar) {
+      // Find suitable text or translator input area to append
+      const transInput = document.getElementById('translateInput');
+      if (document.activeElement === transInput || transInput) {
+        transInput.value += keyChar;
+      }
+    }
+
+    // Backspace Support
+    function kbBackspace() {
+      const transInput = document.getElementById('translateInput');
+      if (transInput) {
+        transInput.value = transInput.value.slice(0, -1);
+      }
+    }
+
+    // SCIENTIFIC CALCULATOR ENGINE
+    let currentCalcExpr = "";
+
+    function calcPress(val) {
+      if (currentCalcExpr === "0") currentCalcExpr = "";
+      currentCalcExpr += val;
+      document.getElementById('calcDisplay').innerText = currentCalcExpr;
+    }
+
+    function calcClear() {
+      currentCalcExpr = "0";
+      document.getElementById('calcDisplay').innerText = "0";
+      document.getElementById('calcHistory').innerText = "";
+    }
+
+    function calcSolve() {
+      try {
+        const sanitizedExpr = currentCalcExpr.replace(/[^-()\d/*+.]/g, '');
+        const res = eval(sanitizedExpr);
+        document.getElementById('calcHistory').innerText = currentCalcExpr + " =";
+        document.getElementById('calcDisplay').innerText = res;
+        currentCalcExpr = String(res);
+      } catch (err) {
+        document.getElementById('calcDisplay').innerText = "ERR";
+      }
+    }
+
+    // EXPORT WHITEBOARD AS DESIGN PACKAGE IMAGE
+    function exportCanvas() {
+      // Save full rasterization image of canvas background
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `Aether-SmartBoard-Lecture-${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+    }
+
+    function clearFullWorkspace() {
+      strokesHistory = [];
+      canvasObjects = [];
+      redrawEverything();
+      welcomeMessage.style.opacity = '60';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.log(`Error enabling full-screen mode: ${err.message}`);
+        });
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    // HELPER COLOR RGBA UTILS
+    function convertToRGBA(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+  </script>
+
+</body>
+</html>
